@@ -750,14 +750,21 @@ function exportJson(){
 }
 function exportCsv(){
   const q=(s)=>{ s=String(s??''); return /[",\n;]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
-  const head=['#','key','type','title','authors','year','venue','link','category','status','verified','flag','notes','removed'];
+  const extCols=['result_type','generation','encoding','platform','network_function','readiness'];
+  for(const g of EXT_GROUPS) for(const f of g.fields) extCols.push(f[0]);
+  const head=['#','key','type','title','authors','year','venue','link','category','status','verified','flag','notes','removed']
+    .concat(extCols).concat(COV_AXES.map(a=>'coverage: '+a));
   const lines=[head.join(',')];
   rowList().forEach((rec,i)=>{
     const m=merged(rec);
-    lines.push([i+1,m.k,m.t,m.ti,m.au.join('; '),m.y,m.v,m.l,m.category,m.status,m.verified,m.flag,m.notes,m.removed].map(q).join(','));
+    const e=m.ext||{};
+    const row=[i+1,m.k,m.t,m.ti,m.au.join('; '),m.y,m.v,m.l,m.category,m.status,m.verified,m.flag,m.notes,m.removed]
+      .concat(extCols.map(k=>{const v=e[k];return Array.isArray(v)?v.join('; '):(v??'')}))
+      .concat(COV_AXES.map(a=>(e.coverage||{})[a]||''));
+    lines.push(row.map(q).join(','));
   });
   download('qr_refs_'+today()+'.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8');
-  toast('Exported CSV');
+  toast('Exported CSV (all fields, incl. extended)');
 }
 
 // ---------------- toast ----------------
